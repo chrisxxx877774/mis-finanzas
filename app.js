@@ -414,7 +414,9 @@ function renderAhorrar() {
   $("ideas").innerHTML = I.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join("");
 
   // IA
-  $("askAI").textContent = S.iaKey ? "Pedir consejos personalizados" : "Activar la IA en Ajustes";
+  $("advFree").hidden = !!S.iaKey;
+  $("askAI").textContent = S.iaKey ? "Pedir consejos personalizados" : "O activa la IA automática (de pago)";
+  $("askAI").className = S.iaKey ? "primary full" : "link full mt";
 }
 
 /* =================== seguridad: cifrado con PIN =================== */
@@ -704,8 +706,8 @@ $("xApply").addEventListener("click", () => {
 
 /* =================== hojas y pestañas =================== */
 function openSheet(id) { closeSheets(); $(id).hidden = false; }
-function closeSheets() { ["sheet", "xsheet", "cfg"].forEach(i => $(i).hidden = true); }
-["sheet", "xsheet", "cfg"].forEach(i => $(i).addEventListener("click", e => { if (e.target === $(i)) closeSheets(); }));
+function closeSheets() { ["sheet", "xsheet", "cfg", "csheet"].forEach(i => $(i).hidden = true); }
+["sheet", "xsheet", "cfg", "csheet"].forEach(i => $(i).addEventListener("click", e => { if (e.target === $(i)) closeSheets(); }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
 const TITLES = {resumen: "Resumen", calendario: "Calendario", dinero: "Dinero", deudas: "Deudas", ahorrar: "Ahorrar"};
 function show(t) {
@@ -939,8 +941,9 @@ const EXS = [
 ];
 let pending = null, pendingExtras = [];
 function aiModeUI() {
-  $("aiMode").textContent = S.iaKey ? "Con IA: te entiende mejor" : "Sin IA: lector básico del teléfono";
+  $("aiMode").textContent = S.iaKey ? "Con IA: te entiende mejor" : "Entender: lector básico del teléfono";
   $("aiMode").className = "aitag" + (S.iaKey ? "" : " off");
+  $("freeBox").hidden = !!S.iaKey; $("claudeMsg").hidden = true;
 }
 function preview(res, via) {
   const base = demo ? {...VACIO, gastos: [], deudas: [], iaKey: S.iaKey} : S;
@@ -974,6 +977,77 @@ $("pvApply").addEventListener("click", () => {
   else toast("Listo. Actualicé tu app con lo que escribiste.");
 });
 document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => { $("txt").value = EXS[+b.dataset.ex]; $("txt").focus(); }));
+
+/* =================== gratis con la app de Claude (copiar y pegar) =================== */
+const PLANTILLA = {ingresoMensual: null, diasDeCobro: [], gastos: [{nombre: "", montoMensual: null, diaPago: null, automatico: false}], deudas: [{nombre: "", tipo: "tarjeta | meses | prestamo | otro", saldo: null, interesAnual: null, pagoMensual: null, diaCorte: null, diaPago: null, automatico: false, mesesTotales: null, mesesPagados: null}], meta: {nombre: null, objetivo: null, yaTengo: null}, pagadosEsteMes: [], terminados: [], dineroExtra: [{descripcion: "", monto: 0}], estrategia: null, noEntendi: []};
+function promptEntender(txt) {
+  const a = contextoIA().actual, nombres = [...a.gastos, ...a.deudas.map(d => d.nombre)];
+  return `Ayúdame a llenar mi app "Mis finanzas". Convierte lo que escribo abajo en datos.
+
+Reglas:
+- Solo lo que digo. Si algo no lo digo, pon null o lista vacía. No inventes montos, tasas ni fechas.
+- Montos como números sin símbolos (15 mil = 15000). ingresoMensual es el total que me entra al mes (quincenal x2, semanal x4.33).
+- diasDeCobro: días del mes en que me pagan (por ejemplo [15, 30]).
+- gastos: gastos fijos al mes. diaPago si digo qué día. automatico = true si está domiciliado o se cobra solo.
+- deudas: tipo "tarjeta" (con diaCorte), "meses" (mensualidades fijas: pagoMensual, mesesTotales y mesesPagados; saldo null), "prestamo" u "otro" (por ejemplo, con un familiar). saldo = lo que debo hoy. pagoMensual = mínimo o mensualidad. interesAnual en % al año.
+- ${nombres.length ? "Lo que ya tiene mi app (usa el mismo nombre si hablo de eso): " + nombres.join(", ") + "." : "Mi app todavía está vacía."}
+- pagadosEsteMes: lo que ya pagué este mes. terminados: deudas que ya terminé de pagar o gastos que ya no tengo.
+- dineroExtra: dinero que me llegó una sola vez (vendí algo, bono, aguinaldo). estrategia: "bola" o "avalancha" solo si lo digo.
+- noEntendi: frases que no pudiste convertir.
+
+Responde SOLO con un bloque de código JSON con exactamente esta forma (quita los ejemplos vacíos que no uses):
+\`\`\`json
+${JSON.stringify(PLANTILLA, null, 1)}
+\`\`\`
+
+Hoy es ${todayISO()}. Moneda: ${S.moneda}.
+
+Lo que escribo:
+${txt}`;
+}
+function promptConsejos() {
+  return `Eres mi asesor de finanzas personales. Háblame en español claro, cálido y sin juzgar. Con estos datos de mi app "Mis finanzas" (montos al mes, moneda ${S.moneda}), dame:
+1. Un resumen de cómo estoy, en 2 o 3 frases.
+2. De 3 a 6 ideas concretas para gastar menos, basadas en mis gastos, con cuánto ahorraría al mes.
+3. De 3 a 6 formas de hacer mis deudas más flexibles: negociar la tasa, pedir reestructura, cambiar la fecha de pago para que caiga después de que me pagan, consolidar deudas caras, cuál atacar primero. Usa mis números.
+4. Algo urgente, si lo hay.
+No me recomiendes préstamos de apps, casas de empeño ni créditos más caros que los que ya tengo.
+
+Mis datos:
+${JSON.stringify(datosIA(), null, 1)}`;
+}
+async function copiar(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); return true; }
+  catch (e) { $("copyBox").value = text; openSheet("csheet"); setTimeout(() => { $("copyBox").focus(); $("copyBox").select(); }, 80); return false; }
+}
+function leerRespuesta(t) {
+  let s = String(t || "").replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"');
+  const f = s.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) s = f[1];
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("sin json");
+  const r = JSON.parse(s.slice(a, b + 1));
+  if (!r || typeof r !== "object" || Array.isArray(r)) throw new Error("sin json");
+  return r;
+}
+$("copyClaude").addEventListener("click", () => {
+  const txt = $("txt").value.trim();
+  if (!txt) { $("claudeMsg").hidden = false; $("claudeMsg").textContent = "Primero escribe arriba tu situación."; $("txt").focus(); return; }
+  $("claudeMsg").hidden = true;
+  copiar(promptEntender(txt), "Copiado. Ahora abre Claude, pégalo y envíalo.");
+});
+$("useClaude").addEventListener("click", () => {
+  try {
+    const r = leerRespuesta($("claudeResp").value);
+    const res = aiOps(r);
+    if (!res.ops.length && !res.unk.length) throw new Error("vacio");
+    preview(res, "Entendido con tu app de Claude.");
+    $("claudeResp").value = "";
+  } catch (e) {
+    $("claudeMsg").hidden = false;
+    $("claudeMsg").textContent = "No encontré el código en lo que pegaste. En Claude, copia toda su respuesta (el bloque que empieza con «{») y pégala aquí.";
+  }
+});
+$("copyAdv").addEventListener("click", () => copiar(promptConsejos(), "Copiado. Ahora abre Claude, pégalo y envíalo."));
 
 let toastT = null;
 function toast(s) { $("toast").textContent = s; $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 3600); }

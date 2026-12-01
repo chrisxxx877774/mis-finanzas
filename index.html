@@ -182,7 +182,12 @@
   <h2>Consejos con IA</h2>
   <div class="card">
     <div id="aiAdv"></div>
-    <button class="primary full" id="askAI">Pedir consejos personalizados</button>
+    <div id="advFree">
+      <p class="note mt0">Gratis con tu app de Claude: copio tus números con las instrucciones, los pegas en Claude y te da consejos para tu caso.</p>
+      <button class="primary full mt" id="copyAdv">Copiar mis datos para Claude</button>
+      <a class="btnlink" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir Claude</a>
+    </div>
+    <button class="full mt" id="askAI">Pedir consejos personalizados</button>
   </div>
 </section>
 </main>
@@ -208,6 +213,16 @@
       <textarea id="txt" rows="7" maxlength="4000" placeholder="Ej. Me pagan 7,500 cada quincena, el 15 y el 30. Debo 3,200 en la tarjeta BBVA, corta el 15 y se paga el 5. Compré una tele a 12 meses de 500, llevo 3."></textarea>
       <div class="chips"><button data-ex="0">Ejemplo completo</button><button data-ex="1">Una tarjeta</button><button data-ex="2">A meses</button><button data-ex="3">Dinero extra</button><button data-ex="4">Ya pagué algo</button></div>
       <button id="understand" class="primary full">Entender</button>
+      <div class="free" id="freeBox">
+        <h3>Gratis con tu app de Claude</h3>
+        <p class="cap mt0">Te entiende mucho mejor que el lector básico y no pagas nada extra: usa tu plan de Claude.</p>
+        <button id="copyClaude" class="full">1. Copiar para Claude</button>
+        <a class="btnlink" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">2. Abrir Claude, pegar y enviar</a>
+        <label for="claudeResp" class="mt">3. Copia lo que te responde Claude y pégalo aquí:</label>
+        <textarea id="claudeResp" rows="3" maxlength="20000" placeholder="Pega aquí la respuesta de Claude"></textarea>
+        <button id="useClaude" class="primary full mt">Usar la respuesta de Claude</button>
+        <p class="note warn" id="claudeMsg" hidden></p>
+      </div>
     </div>
     <div id="wStep2" hidden>
       <h3>Esto entendí</h3>
@@ -298,6 +313,14 @@
     <div class="sec">
       <button class="full danger mt" id="wipe">Borrar todo y empezar de cero</button>
     </div>
+  </div>
+</div>
+
+<div id="csheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="cTitle2">
+  <div class="sheetbox">
+    <div class="sheethead"><h2 id="cTitle2">Copia este texto</h2><button class="link" data-close="csheet">Cerrar</button></div>
+    <p class="cap">Tu teléfono no dejó copiarlo solo. Mantén presionado el texto, toca «Seleccionar todo» y luego «Copiar». Después pégalo en tu app de Claude.</p>
+    <textarea id="copyBox" rows="10" readonly></textarea>
   </div>
 </div>
 
