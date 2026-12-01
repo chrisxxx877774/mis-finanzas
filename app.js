@@ -93,10 +93,14 @@ const dur = m => { const a = Math.floor(m / 12), r = m % 12; return [a ? a + (a 
 
 /* =================== cálculo =================== */
 function orderOf(ds) { return [...ds].sort(S.estrategia === "bola" ? (a, b) => a.b - b.b : (a, b) => b.r - a.r || a.b - b.b); }
-function sim(extra, rollover, deudas) {
-  const ds = (deudas || S.deudas).map(d => ({id: d.id, b: saldoDe(d), r: N(d.t) / 1200, p: N(d.p), done: null, pay1: 0, paid: 0})).filter(d => d.b > 0);
-  const order = orderOf(ds);
-  const budget = sum(ds, d => d.p) + extra;
+// Las deudas "a meses" son cuotas fijas: se pagan siempre igual y nunca reciben dinero extra.
+// masDisp: dinero que se libera (por ejemplo, al recortar gastos) y que sí se puede usar.
+function sim(extra, rollover, deudas, masDisp) {
+  const ds = (deudas || S.deudas).map(d => ({id: d.id, b: saldoDe(d), r: N(d.t) / 1200, p: N(d.p), fixed: d.tipo === "meses", done: null, pay1: 0, paid: 0})).filter(d => d.b > 0);
+  const order = orderOf(ds.filter(d => !d.fixed));
+  // Nunca suponer que pagas más de lo que te entra menos tus gastos.
+  const disp = N(S.ingreso) ? Math.max(0, N(S.ingreso) - sum(S.gastos, g => N(g.m)) + (masDisp || 0)) : Infinity;
+  const budget = Math.min(sum(ds, d => d.p) + extra, disp);
   const serie = [sum(ds, d => d.b)];
   let interes = 0, m = 0;
   while (serie[serie.length - 1] > 0.5 && m < 600) {
@@ -243,7 +247,10 @@ function render() {
   else if (plan.meses === null) { $("hLab").textContent = "Libre de deudas en"; $("hDate").textContent = "+50 años"; $("hSub").textContent = "Tus pagos apenas cubren los intereses. Manda más a deudas o mira «Ahorrar»."; }
   else { $("hLab").textContent = "Libre de deudas en"; $("hDate").textContent = when(plan.meses - 1); $("hSub").textContent = "En " + dur(plan.meses) + (base.meses ? ", en vez de " + dur(base.meses) + " pagando solo el mínimo." : ". Solo con mínimos no terminarías nunca."); }
   $("cTitle").textContent = total ? "Deuda total hoy: " + money(total) : "Deuda total";
-  $("plan").innerHTML = plan.order.map((d, k) => { const x = S.deudas.find(z => z.id === d.id); return `<div class="step"><span class="num">${k + 1}</span><div>${esc(x.n || "Deuda")}<small>${esc(money(saldoDe(x)))}${x.tipo === "meses" ? " · a meses" : " · " + N(x.t) + "% anual"}</small></div><div class="w">${d.done ? esc(when(d.done - 1)) : "—"}<small>queda pagada</small></div></div>`; }).join("") || `<p class="cap mt0">Agrega tus deudas en la pestaña «Deudas».</p>`;
+  const fijas = plan.ds.filter(d => d.fixed);
+  $("plan").innerHTML = plan.order.map((d, k) => { const x = S.deudas.find(z => z.id === d.id); return `<div class="step"><span class="num">${k + 1}</span><div>${esc(x.n || "Deuda")}<small>${esc(money(saldoDe(x)))}${N(x.t) ? " · " + N(x.t) + "% anual" : ""}</small></div><div class="w">${d.done ? esc(when(d.done - 1)) : "—"}<small>queda pagada</small></div></div>`; }).join("")
+    + fijas.map(d => { const x = S.deudas.find(z => z.id === d.id); return `<div class="step"><span class="num">=</span><div>${esc(x.n || "Deuda")}<small>Cuota fija de ${esc(money(N(x.p)))} · no se adelanta</small></div><div class="w">${d.done ? esc(when(d.done - 1)) : "—"}<small>queda pagada</small></div></div>`; }).join("")
+    || `<p class="cap mt0">Agrega tus deudas en la pestaña «Deudas».</p>`;
   S.deudas.forEach((d, i) => { const el = $("dro" + i); if (el) el.textContent = roText(d); });
 
   // meta
@@ -369,8 +376,8 @@ function renderAhorrar() {
   if (ahorro > 0) {
     let txt = "Liberas " + money(ahorro) + " al mes.";
     if (C.plan.serie[0] && C.plan.meses) {
-      const alt = sim(C.extra + ahorro, true);
-      if (alt.meses) txt += " Si lo mandas a deudas, terminas en " + when(alt.meses - 1) + (C.plan.meses - alt.meses > 0 ? " (" + dur(C.plan.meses - alt.meses) + " antes)" : "") + " y te ahorras " + money(Math.max(0, C.plan.interes - alt.interes)) + " de intereses.";
+      const alt = sim(C.extra + ahorro, true, null, ahorro);
+      if (alt.meses) { const ahI = C.plan.interes - alt.interes; txt += " Si lo mandas a deudas, terminas en " + when(alt.meses - 1) + (C.plan.meses - alt.meses > 0 ? " (" + dur(C.plan.meses - alt.meses) + " antes)" : "") + (ahI > 0.5 ? " y te ahorras " + money(ahI) + " de intereses" : "") + "."; }
     } else txt += " En un año son " + money(ahorro * 12) + " para ti.";
     $("cutRes").textContent = txt; $("cutRes").hidden = false; $("cutApply").hidden = false;
   } else { $("cutRes").hidden = true; $("cutApply").hidden = true; }
@@ -644,12 +651,14 @@ $("impPinGo").addEventListener("click", async () => {
 function recomendar() {
   const debts = S.deudas.filter(d => saldoDe(d) > 0);
   if (!debts.length) return {pct: 0, why: "No tienes deudas: todo puede ir a tu meta."};
-  const conT = debts.filter(d => N(d.t) > 0).sort((a, b) => N(b.t) - N(a.t));
+  const libres = debts.filter(d => d.tipo !== "meses");
+  if (!libres.length) return {pct: 0, why: "Tus deudas son cuotas fijas que no se adelantan: guarda este dinero para pagarlas a tiempo o para tu meta."};
+  const conT = libres.filter(d => N(d.t) > 0).sort((a, b) => N(b.t) - N(a.t));
   const colchon = N(S.meta.y), fijo = C.g;
-  if (!conT.length) return {pct: 0, why: "Tus deudas no cobran interés: conviene guardarlo para ti y seguir pagando las mensualidades a tiempo."};
+  if (C.libre < 0) return {pct: 100, why: "Te recomiendo todo a deudas: este mes no te alcanza y así te quitas pagos de encima."};
   if (fijo && colchon < fijo * 0.5) return {pct: 70, why: "Te recomiendo 70% a deudas y 30% para ti: así juntas un colchón y no vuelves a endeudarte si surge algo."};
-  if (N(conT[0].t) >= 15) return {pct: 100, why: "Te recomiendo todo a deudas: " + (conT[0].n || "tu deuda más cara") + " cobra " + N(conT[0].t) + "% al año y pagarla es lo que más dinero te ahorra."};
-  return {pct: 70, why: "Te recomiendo 70% a deudas y 30% para ti."};
+  if (conT.length && N(conT[0].t) >= 15) return {pct: 100, why: "Te recomiendo todo a deudas: " + (conT[0].n || "tu deuda más cara") + " cobra " + N(conT[0].t) + "% al año y pagarla es lo que más dinero te ahorra."};
+  return {pct: 100, why: "Te recomiendo todo a deudas: así terminas antes y te quitas pagos de encima."};
 }
 function allocate(amount) {
   const ds = copy(S.deudas), parts = [];
@@ -657,10 +666,9 @@ function allocate(amount) {
   let left = amount;
   for (const d of order) {
     if (left <= 0.005) break;
-    const b = saldoDe(d); if (b <= 0) continue;
+    const b = saldoDe(d); if (b <= 0 || d.tipo === "meses") continue;
     const x = Math.min(b, left);
-    if (d.tipo === "meses" && N(d.p) && N(d.plazo)) d.pagados = Math.min(N(d.plazo), (+d.pagados || 0) + x / N(d.p));
-    else d.s = Math.round((b - x) * 100) / 100 || "";
+    d.s = Math.round((b - x) * 100) / 100 || "";
     left -= x; parts.push({n: d.n || "Deuda", x, fin: x >= b - 0.005, p: N(d.p)});
   }
   return {deudas: ds, parts, left: Math.max(0, left)};
@@ -685,7 +693,7 @@ function xRender() {
     const freed = sum(A.parts.filter(p => p.fin), p => p.p);
     const alt = sim(C.extra + freed, true, A.deudas);
     if (!alt.serie[0]) t += "¡Quedas sin deudas! ";
-    else if (alt.meses && C.plan.meses) { const n = C.plan.meses - alt.meses; t += "Terminas tus deudas en " + when(alt.meses - 1) + (n > 0 ? " (" + dur(n) + " antes)" : "") + " y te ahorras " + money(Math.max(0, C.plan.interes - alt.interes)) + " de intereses. "; }
+    else if (alt.meses && C.plan.meses) { const n = C.plan.meses - alt.meses; const ahI = C.plan.interes - alt.interes; t += "Terminas tus deudas en " + when(alt.meses - 1) + (n > 0 ? " (" + dur(n) + " antes)" : "") + (ahI > 0.5 ? " y te ahorras " + money(ahI) + " de intereses" : "") + ". "; }
   }
   if (aM > 0) t += money(aM) + " van a «" + (S.meta.n || "tu meta") + "»" + (N(S.meta.o) ? ": llevarás " + money(N(S.meta.y) + aM) + " de " + money(N(S.meta.o)) + "." : ".");
   $("xImpact").textContent = t;
