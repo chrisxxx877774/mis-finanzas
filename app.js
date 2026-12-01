@@ -186,11 +186,14 @@ function evRow(e, withBtn) {
   return `<div class="ev st-${e.st}"><div class="date"><b>${e.day ?? "—"}</b><span>${esc(e.wd)}</span></div><div class="info">${esc(e.n)}<small class="${isIn(e) ? "amt-in" : ""}">${esc(sub)}</small></div><div class="act">${c ? `<span class="chip">${esc(c)}</span>` : ""}${canTick ? `<button class="check" data-paid="${esc(e.id)}" aria-pressed="${e.st === "pagado"}" aria-label="Marcar ${esc(e.n)} como pagado">${CHECK}</button>` : ""}</div></div>`;
 }
 function flujo(E) {
-  const items = E.ev.filter(e => e.kind !== "corte" && e.day && e.day >= E.today && !["pagado", "autopagado", "recibido"].includes(e.st));
+  // Lo que no tiene fecha (gasolina, salidas...) se cuenta al principio, para no quedarse corto.
+  const items = E.ev.filter(e => e.kind !== "corte" && !["pagado", "autopagado", "recibido"].includes(e.st) && (e.day ? e.day >= E.today : !isIn(e)))
+    .sort((a, b) => (a.day || 0) - (b.day || 0) || isIn(b) - isIn(a));
   let bal = N(S.saldoHoy), low = null; const lines = [];
   for (const e of items) { bal += isIn(e) ? e.m : -e.m; lines.push({e, bal}); if (bal < -0.5 && !low) low = {e, bal}; }
   return {lines, low, end: bal, start: N(S.saldoHoy)};
 }
+const cuando = e => e.day ? "el día " + e.day : "antes de que te paguen";
 function nextPayday(day) {
   const ds = S.cobro.dias.filter(Boolean).map(Number).sort((a, b) => a - b);
   return ds.find(x => x > day) || ds[0] || null;
@@ -233,6 +236,7 @@ function fill() {
 let C = null, calK = 0, selDay = new Date().getDate();
 function render() {
   C = calc();
+  const E0 = events(0), F0 = flujo(E0);
   const {plan, base, libre} = C, total = plan.serie[0];
   $("eye").setAttribute("aria-pressed", pref.hide); $("eye").setAttribute("aria-label", pref.hide ? "Mostrar montos" : "Ocultar montos");
   $("sI").textContent = money(N(S.ingreso)); $("sG").textContent = money(C.g); $("sM").textContent = money(C.mins);
@@ -243,9 +247,16 @@ function render() {
   $("kFree").textContent = money(libre); $("kInt").textContent = plan.meses === null ? "—" : money(plan.interes);
   $("kSave").textContent = plan.meses !== null && base.meses !== null ? money(Math.max(0, base.interes - plan.interes)) : plan.meses !== null && total ? "mucho" : "—";
   if (!total) { $("hLab").textContent = "Deudas"; $("hDate").textContent = "¡Sin deudas!"; $("hSub").textContent = "Todo tu dinero libre puede ir a tus metas."; }
-  else if (libre < 0) { $("hLab").textContent = "Atención"; $("hDate").textContent = "Faltan " + money(-libre); $("hSub").textContent = "Tus gastos y pagos son más que tu ingreso. Mira «Ahorrar» para ver qué hacer."; }
+  else if (libre < 0 && !plan.meses) { $("hLab").textContent = "Atención"; $("hDate").textContent = "Faltan " + money(-libre); $("hSub").textContent = "Tus gastos y pagos son más que tu ingreso. Mira «Ahorrar» para ver qué hacer."; }
   else if (plan.meses === null) { $("hLab").textContent = "Libre de deudas en"; $("hDate").textContent = "+50 años"; $("hSub").textContent = "Tus pagos apenas cubren los intereses. Manda más a deudas o mira «Ahorrar»."; }
-  else { $("hLab").textContent = "Libre de deudas en"; $("hDate").textContent = when(plan.meses - 1); $("hSub").textContent = "En " + dur(plan.meses) + (base.meses ? ", en vez de " + dur(base.meses) + " pagando solo el mínimo." : ". Solo con mínimos no terminarías nunca."); }
+  else {
+    $("hLab").textContent = "Libre de deudas en"; $("hDate").textContent = when(plan.meses - 1);
+    let sub = "En " + dur(plan.meses) + (base.meses ? ", en vez de " + dur(base.meses) + " pagando solo el mínimo." : ".");
+    if (F0.end < -0.5) sub = "Ojo: este mes te faltan " + money(-F0.end) + (N(S.saldoHoy) ? " contando lo que tienes hoy." : ". Pon en «Dinero» cuánto tienes hoy.");
+    else if (F0.low) sub = "Este mes te alcanza, pero " + cuando(F0.low.e) + " te faltarían " + money(-F0.low.bal) + ". Mira el Calendario.";
+    else if (libre < 0) sub = "Este mes te alcanza con lo que tienes. Ojo: tus pagos fijos son más que tu sueldo; mira «Ahorrar».";
+    $("hSub").textContent = sub;
+  }
   $("cTitle").textContent = total ? "Deuda total hoy: " + money(total) : "Deuda total";
   const fijas = plan.ds.filter(d => d.fixed);
   $("plan").innerHTML = plan.order.map((d, k) => { const x = S.deudas.find(z => z.id === d.id); return `<div class="step"><span class="num">${k + 1}</span><div>${esc(x.n || "Deuda")}<small>${esc(money(saldoDe(x)))}${N(x.t) ? " · " + N(x.t) + "% anual" : ""}</small></div><div class="w">${d.done ? esc(when(d.done - 1)) : "—"}<small>queda pagada</small></div></div>`; }).join("")
@@ -266,14 +277,13 @@ function render() {
   $("mResumen").innerHTML = `<b>${esc(S.meta.n || "Mi meta")}</b><p class="note">${esc(t)}</p>`;
 
   // próximos pagos
-  const E0 = events(0), F0 = flujo(E0);
   const cost0 = E0.ev.filter(e => !isIn(e) && e.kind !== "corte");
   const rank = {vencido: 0, hoy: 1, pronto: 2, pendiente: 3};
   const up = cost0.filter(e => e.st in rank).sort((a, b) => rank[a.st] - rank[b.st] || a.day - b.day).slice(0, 3);
   const autos = cost0.filter(e => e.st === "auto").length;
   $("next").innerHTML = (up.map(e => evRow(e, true)).join("") || `<p class="cap mt0">No tienes pagos pendientes con fecha este mes.</p>`)
     + (autos ? `<p class="cap">${autos} ${autos > 1 ? "pagos se pagan solos" : "pago se paga solo"} este mes. No te preocupes por ${autos > 1 ? "ellos" : "él"}.</p>` : "")
-    + (F0.low ? `<p class="alert">Ojo: el día ${F0.low.e.day} te faltarían ${esc(money(-F0.low.bal))} para pagar ${esc(F0.low.e.n)}.</p>` : "")
+    + (F0.low ? `<p class="alert">Ojo: ${esc(cuando(F0.low.e))} te faltarían ${esc(money(-F0.low.bal))} para pagar ${esc(F0.low.e.n)}.</p>` : "")
     + `<button class="link" data-tab="calendario">Ver calendario</button>`;
 
   renderCal(); renderHist(); renderAhorrar(); draw();
@@ -308,10 +318,10 @@ function renderCal() {
     const F = flujo(E);
     $("flowTitle").textContent = "¿Te alcanza este mes?";
     let fh = `<p class="cap mt0">Empiezas con ${esc(money(F.start))} hoy${N(S.saldoHoy) ? "" : " (pon cuánto tienes en «Dinero»)"}.</p>`;
-    if (F.lines.length) fh += `<div class="flow"><span class="hd">Día</span><span class="hd">Qué</span><span class="hd">Monto</span><span class="hd">Te queda</span>` + F.lines.map(({e, bal}) => `<span class="d">${e.day}</span><span>${esc(e.n)}</span><span class="${isIn(e) ? "p" : "m"}">${isIn(e) ? "+" : "−"}${esc(money(e.m))}</span><span class="b${bal < 0 ? " neg" : ""}">${esc(money(bal))}</span>`).join("") + `</div>`;
+    if (F.lines.length) fh += `<div class="flow"><span class="hd">Día</span><span class="hd">Qué</span><span class="hd">Monto</span><span class="hd">Te queda</span>` + F.lines.map(({e, bal}) => `<span class="d">${e.day || "—"}</span><span>${esc(e.n)}</span><span class="${isIn(e) ? "p" : "m"}">${isIn(e) ? "+" : "−"}${esc(money(e.m))}</span><span class="b${bal < 0 ? " neg" : ""}">${esc(money(bal))}</span>`).join("") + `</div>`;
     else fh += `<p class="cap">No quedan movimientos con fecha este mes.</p>`;
     if (!S.cobro.dias.filter(Boolean).length) fh += `<p class="alert">Pon en «Dinero» qué días te pagan para saber si te alcanza.</p>`;
-    else if (F.low) { const np = nextPayday(F.low.e.day); fh += `<p class="alert">El día ${F.low.e.day} te faltarían ${esc(money(-F.low.bal))} para pagar ${esc(F.low.e.n)}. ${np ? "Aparta ese dinero desde tu cobro anterior o pide mover la fecha de pago al día " + np + " o después." : ""}</p>`; }
+    else if (F.low) { const np = nextPayday(F.low.e.day); fh += `<p class="alert">${esc(cuando(F.low.e)).replace(/^./, c => c.toUpperCase())} te faltarían ${esc(money(-F.low.bal))} para pagar ${esc(F.low.e.n)}. ${np ? "Aparta ese dinero desde tu cobro anterior o pide mover la fecha de pago al día " + np + " o después." : ""}</p>`; }
     else if (F.lines.length) fh += `<p class="good">Te alcanza: terminas el mes con ${esc(money(F.end))}.</p>`;
     $("flow").innerHTML = fh;
   } else {
@@ -403,7 +413,7 @@ function renderAhorrar() {
       if (ah > 0) L.push(["Junta tus deudas caras en una más barata", caras.map(d => d.n).join(" y ") + " cobran más de 30%. Un préstamo de nómina o personal cerca de 20% para liquidarlas te ahorraría unos " + money(ah) + ". Compara el costo total (CAT) y no uses las tarjetas mientras pagas.", ah]);
     }
     const F = flujo(events(0));
-    if (F.low && !isIn(F.low.e)) { const np = nextPayday(F.low.e.day); L.push(["Cambia la fecha de pago de " + F.low.e.n, "Ese pago cae el día " + F.low.e.day + ", cuando todavía no te alcanza." + (np ? " Pide moverla al día " + np + " o después, que es cuando te pagan; muchos bancos lo permiten." : "")]); }
+    if (F.low && !isIn(F.low.e) && F.low.e.day) { const np = nextPayday(F.low.e.day); L.push(["Cambia la fecha de pago de " + F.low.e.n, "Ese pago cae el día " + F.low.e.day + ", cuando todavía no te alcanza." + (np ? " Pide moverla al día " + np + " o después, que es cuando te pagan; muchos bancos lo permiten." : "")]); }
     if (C.base.meses === null || (C.plan.meses && C.base.meses > C.plan.meses)) L.push(["No pagues solo el mínimo", C.base.meses === null ? "Pagando solo mínimos no terminarías nunca. Todo lo extra, a tu deuda prioritaria." : "Solo con mínimos tardarías " + dur(C.base.meses) + "; con tu plan, " + dur(C.plan.meses) + "."]);
     if (debts.some(d => d.tipo === "tarjeta")) L.push(["Usa tus tarjetas a tu favor", "Si compras justo después de la fecha de corte tienes más días para pagar. Paga antes de la fecha límite para evitar recargos, y no saques efectivo con la tarjeta: cobra comisión e intereses desde el primer día."]);
     const ms = debts.filter(d => d.tipo === "meses");
