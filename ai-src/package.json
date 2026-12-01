@@ -1,0 +1,13 @@
+{
+  "name": "mis-finanzas-ia",
+  "version": "1.0.0",
+  "description": "Parte de IA de Mis finanzas",
+  "scripts": {
+    "build": "esbuild ai.mjs --bundle --format=iife --global-name=MFAI --minify --platform=browser --target=es2020,safari15 --legal-comments=none --outfile=../ai.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@
     <p id="lockMsg" class="lockmsg" role="alert"></p>
     <button id="forgot" class="link">Olvidé mi PIN</button>
     <div id="forgotBox" class="forgot" hidden>
-      <p>Tus datos están cifrados con tu PIN y nadie puede abrirlos sin él, ni siquiera nosotros. Si tienes un respaldo, podrás restaurarlo después de empezar de cero.</p>
+      <p>Tus datos están cifrados con tu PIN y nadie puede abrirlos sin él. Si tienes un respaldo, podrás restaurarlo después de empezar de cero.</p>
       <button id="wipeLock" class="danger full">Borrar todo y empezar de cero</button>
     </div>
   </div>
@@ -43,7 +43,7 @@
   <h1 id="title">Resumen</h1>
   <div class="hbtns">
     <button id="eye" class="icon" aria-label="Ocultar montos" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button id="write" class="pill"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>Escribir</button>
+    <button id="gear" class="icon" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </div></header>
 
@@ -56,6 +56,7 @@
   </div>
 </div>
 
+<!-- ============ RESUMEN ============ -->
 <section id="t-resumen">
   <div class="card hero">
     <div class="lab" id="hLab">Libre de deudas en</div>
@@ -66,6 +67,10 @@
       <div><b id="kInt">—</b><span>intereses que pagarás</span></div>
       <div><b id="kSave">—</b><span>te ahorras vs. mínimos</span></div>
     </div>
+  </div>
+  <div class="actions">
+    <button id="openExtra"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2-3-2s-3 .8-3 2.2c0 3.3 6 1.6 6 4.8 0 1.4-1.3 2.2-3 2.2s-3-.7-3-2"/></svg>Me cayó dinero extra</button>
+    <button data-tab="ahorrar"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>Cómo gastar menos</button>
   </div>
   <h2>Próximos pagos</h2>
   <div class="card" id="next"></div>
@@ -78,87 +83,58 @@
   <div class="card" id="plan"></div>
   <h2>Para mí</h2>
   <div class="card"><div id="mResumen"></div><div class="bar"><i id="mBar2"></i></div></div>
-
-  <h2>Seguridad</h2>
-  <div class="card">
-    <div id="secOff">
-      <p class="note mt0">Tu información todavía no tiene PIN. Ponle uno para que se guarde <b>cifrada</b> y nadie pueda abrir la app sin él.</p>
-      <div class="g2 mt">
-        <div><label for="pinNew">PIN nuevo (4 a 8 números)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
-        <div><label for="pinNew2">Repite el PIN</label><input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
-      </div>
-      <button id="pinSet" class="primary full mt">Activar PIN</button>
-    </div>
-    <div id="secOn" hidden>
-      <p class="ok">Protegida con PIN. Tus datos se guardan cifrados (AES-256) solo en este teléfono.</p>
-      <label for="lockAfter">Bloquear cuando salgas de la app</label>
-      <select id="lockAfter"><option value="0">Al instante</option><option value="60">Después de 1 minuto</option><option value="300">Después de 5 minutos</option></select>
-      <div class="g2 mt"><button id="lockNow">Bloquear ahora</button><button id="pinChangeB">Cambiar o quitar PIN</button></div>
-      <div id="pinChange" hidden>
-        <div class="f mt"><label for="pinCur">PIN actual</label><input id="pinCur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password"></div>
-        <div class="g2">
-          <div><label for="pinA">PIN nuevo</label><input id="pinA" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
-          <div><label for="pinB">Repite el PIN</label><input id="pinB" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
-        </div>
-        <div class="g2 mt"><button id="pinRemove" class="danger">Quitar PIN</button><button id="pinSave" class="primary">Guardar PIN</button></div>
-      </div>
-    </div>
-    <p id="secMsg" class="note" role="status" hidden></p>
-  </div>
-
-  <h2>Respaldo</h2>
-  <div class="card">
-    <p class="note mt0">Todo se guarda solo en este teléfono, nunca en internet. Haz un respaldo de vez en cuando por si cambias o pierdes el teléfono. Si tienes PIN, el respaldo también va cifrado.</p>
-    <div class="g2 mt"><button id="exp">Hacer respaldo</button><button id="impB">Restaurar</button></div>
-    <input type="file" id="imp" accept="application/json,.json" hidden>
-    <div id="impPinBox" hidden>
-      <div class="f mt"><label for="impPin">Ese respaldo tiene PIN. Escríbelo:</label><input id="impPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></div>
-      <button id="impPinGo" class="primary full">Restaurar respaldo</button>
-    </div>
-    <p class="note" id="bMsg" role="status" hidden></p>
-    <button class="full danger mt" id="wipe">Borrar todo y empezar de cero</button>
-  </div>
 </section>
 
-<section id="t-pagos" hidden>
+<!-- ============ CALENDARIO ============ -->
+<section id="t-calendario" hidden>
+  <div class="card">
+    <div class="calnav"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
+    <div id="calGrid"></div>
+    <div class="legend2"><span><u class="dot-in"></u>Te entra dinero</span><span><u class="dot-out"></u>Pago</span><span><u class="dot-late"></u>Vencido</span><span><u class="dot-ok"></u>Pagado</span><span><u class="dot-cut"></u>Corte de tarjeta</span></div>
+  </div>
+  <div class="card" id="calDay"></div>
+  <h2 id="flowTitle">¿Te alcanza este mes?</h2>
+  <div class="card" id="flow"></div>
+  <h2>Todos los pagos del mes</h2>
   <div class="card">
     <div class="mhead"><b id="pMes"></b><span id="pSum"></span></div>
     <div class="bar"><i id="pBar"></i></div>
-    <p class="note" id="pNote"></p>
+    <div id="payList" class="mt"></div>
   </div>
-  <div class="card" id="payList"></div>
-  <p class="cap pad">Toca el círculo cuando pagues algo. Lo que se paga solo (domiciliado) se marca como pagado cuando llega su fecha. Cada mes empieza de nuevo.</p>
+  <p class="cap pad">Toca el círculo cuando pagues algo. Lo que se paga solo se marca cuando llega su fecha. Las compras a meses aparecen hasta su último pago.</p>
 </section>
 
-<section id="t-mes" hidden>
+<!-- ============ DINERO ============ -->
+<section id="t-dinero" hidden>
   <div class="card">
+    <h3 class="mt0">Lo que ganas</h3>
     <div class="g2">
-      <div class="f"><label for="ingreso">Ingreso mensual</label><input id="ingreso" type="number" inputmode="decimal" min="0" placeholder="0"></div>
+      <div class="f"><label for="ingreso">Ingreso al mes</label><input id="ingreso" type="number" inputmode="decimal" min="0" placeholder="0"></div>
       <div class="f"><label for="moneda">Moneda</label><select id="moneda"><option>$</option><option>€</option><option>S/</option><option>Q</option><option>₡</option><option>Bs</option><option>L</option><option>C$</option><option>RD$</option></select></div>
     </div>
-    <p class="cap mt0">Lo que te llega ya sin impuestos.</p>
+    <span class="lbl">¿Cuándo te pagan?</span>
+    <div class="seg" role="group" aria-label="Frecuencia de pago"><button data-cobro="mensual">Una vez al mes</button><button data-cobro="quincenal">Cada quincena</button></div>
+    <div class="g2 mt">
+      <div><label for="cobro0" id="cobro0L">Día que te pagan</label><input id="cobro0" type="number" inputmode="numeric" min="1" max="31" placeholder="—"></div>
+      <div id="cobro1W"><label for="cobro1">Segundo día</label><input id="cobro1" type="number" inputmode="numeric" min="1" max="31" placeholder="—"></div>
+    </div>
+    <div class="f mt"><label for="saldoHoy">¿Cuánto dinero tienes hoy? (para ver si te alcanza)</label><input id="saldoHoy" type="number" inputmode="decimal" min="0" placeholder="0"></div>
   </div>
   <h2>Gastos fijos del mes</h2>
   <div class="card"><div id="gastos"></div><button class="full" id="addG">+ Agregar gasto</button></div>
   <div class="card">
     <div class="sum"><span>Ingreso</span><b id="sI"></b></div>
     <div class="sum"><span>Gastos fijos</span><b id="sG"></b></div>
-    <div class="sum"><span>Pagos mínimos de deudas</span><b id="sM"></b></div>
+    <div class="sum"><span>Pagos de deudas</span><b id="sM"></b></div>
     <div class="sum"><span><b>Te queda libre</b></span><b id="sL"></b></div>
   </div>
-</section>
-
-<section id="t-deudas" hidden>
+  <h2>Dinero extra</h2>
   <div class="card">
-    <span class="lbl">Qué deuda pagar primero</span>
-    <div class="seg" role="group" aria-label="Estrategia"><button data-e="avalancha">Mayor interés</button><button data-e="bola">Menor saldo</button></div>
-    <p class="note" id="eNote"></p>
+    <p class="cap mt0">¿Vendiste algo, te dieron un bono o un trabajo extra? Anótalo y te digo cómo usarlo para salir antes de deudas.</p>
+    <button class="primary full mt" id="openExtra2">+ Me cayó dinero extra</button>
+    <div class="hist mt" id="hist"></div>
   </div>
-  <div class="card"><div id="deudas"></div><button class="full" id="addD">+ Agregar deuda</button></div>
-  <p class="cap pad">El interés anual viene en tu estado de cuenta (CAT, TEA o APR). La fecha de corte es cuando el banco cierra tu mes; la de pago es el último día para pagar sin recargos.</p>
-</section>
-
-<section id="t-meta" hidden>
+  <h2>Para mí</h2>
   <div class="card">
     <div class="f"><label for="mN">Mi meta</label><input id="mN" type="text" maxlength="60" placeholder="Ej. viaje, fondo de emergencia"></div>
     <div class="g2">
@@ -166,40 +142,161 @@
       <div class="f"><label for="mY">Ya tengo</label><input id="mY" type="number" inputmode="decimal" min="0" placeholder="0"></div>
     </div>
     <div class="bar"><i id="mBar"></i></div>
-  </div>
-  <div class="card">
-    <label for="pct">Cómo repartir tu dinero libre</label>
+    <label for="pct" class="mt">Cómo repartir tu dinero libre cada mes</label>
     <input id="pct" type="range" min="0" max="100" step="5">
     <div class="split"><span id="pD"></span><span id="pS"></span></div>
     <p class="note" id="mNote"></p>
   </div>
 </section>
+
+<!-- ============ DEUDAS ============ -->
+<section id="t-deudas" hidden>
+  <div class="card">
+    <span class="lbl">Qué deuda pagar primero</span>
+    <div class="seg" role="group" aria-label="Estrategia"><button data-e="avalancha">Mayor interés</button><button data-e="bola">Menor saldo</button></div>
+    <p class="note" id="eNote"></p>
+  </div>
+  <div class="card"><div id="deudas"></div><button class="full" id="addD">+ Agregar deuda</button></div>
+  <p class="cap pad">Tipos: <b>Tarjeta</b> (con fecha de corte), <b>A meses</b> (mensualidades fijas, como meses sin intereses), <b>Préstamo</b> y <b>Otra</b> (por ejemplo, con un familiar). El interés anual viene en tu estado de cuenta (CAT, TEA o APR).</p>
+</section>
+
+<!-- ============ AHORRAR ============ -->
+<section id="t-ahorrar" hidden>
+  <div class="card">
+    <h3 class="mt0">A dónde se va tu dinero</h3>
+    <div class="stack" id="stack"></div>
+    <div class="legend2" id="stackLeg"></div>
+    <p class="note" id="stackNote"></p>
+  </div>
+  <h2>¿Y si gastas menos?</h2>
+  <div class="card">
+    <p class="cap mt0">Elige cuánto podrías recortar y mira cuánto antes sales de deudas.</p>
+    <div id="cuts"></div>
+    <p class="good" id="cutRes" hidden></p>
+    <button class="primary full mt" id="cutApply" hidden>Aplicar estos recortes a mis gastos</button>
+  </div>
+  <h2>Haz tus deudas más flexibles</h2>
+  <div class="card"><ul class="tips" id="flex"></ul></div>
+  <h2>Ideas para gastar menos</h2>
+  <div class="card"><ul class="tips" id="ideas"></ul></div>
+  <h2>Consejos con IA</h2>
+  <div class="card">
+    <div id="aiAdv"></div>
+    <button class="primary full" id="askAI">Pedir consejos personalizados</button>
+  </div>
+</section>
 </main>
+
+<button class="fab" id="write"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>Escribir</button>
 
 <nav><div class="in">
   <button data-tab="resumen"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 9l4 4 3-3 5 6"/></svg>Resumen</button>
-  <button data-tab="pagos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Pagos</button>
-  <button data-tab="mes"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M6 7l2-3h8l2 3"/><path d="M16 13.5h2"/></svg>Mi mes</button>
+  <button data-tab="calendario"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</button>
+  <button data-tab="dinero"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M6 7l2-3h8l2 3"/><path d="M16 13.5h2"/></svg>Dinero</button>
   <button data-tab="deudas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Deudas</button>
-  <button data-tab="meta"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Para mí</button>
+  <button data-tab="ahorrar"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>Ahorrar</button>
 </div></nav>
 </div>
 
+<!-- ============ ESCRIBIR ============ -->
 <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheetbox">
-    <div class="sheethead"><h2 id="sheetTitle">Escríbelo con tus palabras</h2><button id="sheetClose" class="link">Cerrar</button></div>
+    <div class="sheethead"><h2 id="sheetTitle">Escríbelo con tus palabras</h2><button class="link" data-close="sheet">Cerrar</button></div>
     <div id="wStep1">
+      <span class="aitag" id="aiMode"></span>
       <p class="cap">Cuéntame lo que ganas, lo que pagas, lo que debes y cuándo se paga. También puedes dictar con el micrófono del teclado.</p>
-      <textarea id="txt" rows="7" maxlength="4000" placeholder="Ej. Gano 2400 al mes. Pago renta 850 el día 1. Debo 3200 en la tarjeta BBVA al 38%, mínimo 110, corta el 15 y se paga el 5."></textarea>
-      <div class="chips"><button data-ex="0">Ejemplo completo</button><button data-ex="1">Una tarjeta</button><button data-ex="2">Ya pagué algo</button><button data-ex="3">Algo domiciliado</button></div>
+      <textarea id="txt" rows="7" maxlength="4000" placeholder="Ej. Me pagan 7,500 cada quincena, el 15 y el 30. Debo 3,200 en la tarjeta BBVA, corta el 15 y se paga el 5. Compré una tele a 12 meses de 500, llevo 3."></textarea>
+      <div class="chips"><button data-ex="0">Ejemplo completo</button><button data-ex="1">Una tarjeta</button><button data-ex="2">A meses</button><button data-ex="3">Dinero extra</button><button data-ex="4">Ya pagué algo</button></div>
       <button id="understand" class="primary full">Entender</button>
     </div>
     <div id="wStep2" hidden>
       <h3>Esto entendí</h3>
+      <p class="cap" id="pvVia"></p>
       <p class="cap" id="pvDemo" hidden>Se quitarán los datos de ejemplo.</p>
       <ul class="pv" id="pvList"></ul>
       <p class="note warn" id="pvUnk" hidden></p>
       <div class="g2 mt"><button id="pvBack">Corregir</button><button id="pvApply" class="primary">Aplicar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DINERO EXTRA ============ -->
+<div id="xsheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="xTitle">
+  <div class="sheetbox">
+    <div class="sheethead"><h2 id="xTitle">Me cayó dinero extra</h2><button class="link" data-close="xsheet">Cerrar</button></div>
+    <div class="g2">
+      <div class="f"><label for="xM">¿Cuánto?</label><input id="xM" type="number" inputmode="decimal" min="0" placeholder="0"></div>
+      <div class="f"><label for="xN">¿De dónde?</label><input id="xN" type="text" maxlength="60" placeholder="Ej. vendí mi celular"></div>
+    </div>
+    <span class="lbl">¿Qué hago con este dinero?</span>
+    <div class="opts" role="group" aria-label="Reparto"><button data-xp="100">Todo a deudas</button><button data-xp="50">Mitad y mitad</button><button data-xp="0">Todo para mí</button></div>
+    <input id="xPct" type="range" min="0" max="100" step="5" aria-label="Porcentaje a deudas">
+    <div class="split"><span id="xD"></span><span id="xS"></span></div>
+    <p class="good" id="xRec"></p>
+    <p class="note" id="xImpact"></p>
+    <button class="primary full mt" id="xApply">Usar el dinero así</button>
+  </div>
+</div>
+
+<!-- ============ AJUSTES ============ -->
+<div id="cfg" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+  <div class="sheetbox">
+    <div class="sheethead"><h2 id="cfgTitle">Ajustes</h2><button class="link" data-close="cfg">Cerrar</button></div>
+
+    <div class="sec">
+      <h3>Seguridad</h3>
+      <div id="secOff">
+        <p class="note mt0">Tu información todavía no tiene PIN. Ponle uno para que se guarde <b>cifrada</b> y nadie pueda abrir la app sin él.</p>
+        <div class="g2 mt">
+          <div><label for="pinNew">PIN nuevo (4 a 8 números)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+          <div><label for="pinNew2">Repite el PIN</label><input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+        </div>
+        <button id="pinSet" class="primary full mt">Activar PIN</button>
+      </div>
+      <div id="secOn" hidden>
+        <p class="ok">Protegida con PIN. Tus datos se guardan cifrados (AES-256) solo en este teléfono.</p>
+        <label for="lockAfter">Bloquear cuando salgas de la app</label>
+        <select id="lockAfter"><option value="0">Al instante</option><option value="60">Después de 1 minuto</option><option value="300">Después de 5 minutos</option></select>
+        <div class="g2 mt"><button id="lockNow">Bloquear ahora</button><button id="pinChangeB">Cambiar o quitar PIN</button></div>
+        <div id="pinChange" hidden>
+          <div class="f mt"><label for="pinCur">PIN actual</label><input id="pinCur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password"></div>
+          <div class="g2">
+            <div><label for="pinA">PIN nuevo</label><input id="pinA" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+            <div><label for="pinB">Repite el PIN</label><input id="pinB" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+          </div>
+          <div class="g2 mt"><button id="pinRemove" class="danger">Quitar PIN</button><button id="pinSave" class="primary">Guardar PIN</button></div>
+        </div>
+      </div>
+      <p id="secMsg" class="note" role="status" hidden></p>
+    </div>
+
+    <div class="sec">
+      <h3>Inteligencia artificial</h3>
+      <p class="note mt0">Con IA la app entiende cualquier forma de escribir y te da consejos hechos para ti. Usa Claude, de Anthropic, con <b>tu propia clave</b>:</p>
+      <ul class="tips">
+        <li><span>La creas en <b>console.anthropic.com</b> → API Keys. Se paga por uso: cada vez que la usas cuesta unos centavos de dólar. Pon un límite de gasto en esa página.</span></li>
+        <li><span>Al usar la IA, lo que escribes y tus números se envían a Anthropic para procesarlos. Sin IA, nada sale de tu teléfono.</span></li>
+        <li><span>Tu clave se guarda solo en este teléfono (cifrada si tienes PIN) y no va en los respaldos.</span></li>
+      </ul>
+      <div class="f mt"><label for="iaKey">Clave de API</label><input id="iaKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..."></div>
+      <div class="g2"><button id="iaRemove" class="danger">Quitar clave</button><button id="iaSave" class="primary">Guardar y probar</button></div>
+      <p id="iaMsg" class="note" role="status" hidden></p>
+    </div>
+
+    <div class="sec">
+      <h3>Respaldo</h3>
+      <p class="note mt0">Todo se guarda solo en este teléfono. Haz un respaldo de vez en cuando por si cambias o pierdes el teléfono. Si tienes PIN, el respaldo también va cifrado.</p>
+      <div class="g2 mt"><button id="exp">Hacer respaldo</button><button id="impB">Restaurar</button></div>
+      <input type="file" id="imp" accept="application/json,.json" hidden>
+      <div id="impPinBox" hidden>
+        <div class="f mt"><label for="impPin">Ese respaldo tiene PIN. Escríbelo:</label><input id="impPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></div>
+        <button id="impPinGo" class="primary full">Restaurar respaldo</button>
+      </div>
+      <p class="note" id="bMsg" role="status" hidden></p>
+    </div>
+
+    <div class="sec">
+      <button class="full danger mt" id="wipe">Borrar todo y empezar de cero</button>
     </div>
   </div>
 </div>

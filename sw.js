@@ -1,7 +1,7 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Siempre intenta bajar la versión nueva primero; si no hay internet, usa la guardada.
-const CACHE = 'finanzas-v2';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'finanzas-v3';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'ai.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

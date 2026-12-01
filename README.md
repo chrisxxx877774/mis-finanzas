@@ -3,11 +3,18 @@
 App para ver tus ingresos y gastos, planear cómo salir de deudas y ahorrar para una meta propia.
 
 - **Resumen:** fecha en que quedas libre de deudas, próximos pagos, gráfica y orden para pagar.
-- **Pagos:** lo que toca pagar este mes, con su día. Marca lo que ya pagaste; lo domiciliado se cuenta solo.
-- **Mi mes:** ingresos y gastos fijos, con día de pago.
-- **Deudas:** saldo, interés, pago mínimo, día de corte (tarjetas) y día de pago.
-- **Para mí:** tu meta y cuánto apartar cada mes.
-- **Escribir:** cuéntale a la app tu situación con tus palabras (o dictando) y ella llena todo.
+- **Calendario:** cada mes con los días en que te pagan y los días en que vence cada pago, y si te alcanza el dinero en cada fecha.
+- **Dinero:** ingreso y días de cobro, gastos fijos, dinero extra y tu meta.
+- **Deudas:** tarjetas (con corte), compras a meses (pago X de N), préstamos y deudas con personas.
+- **Ahorrar:** a dónde se va tu dinero, simulador de recortes, cómo hacer tus deudas más flexibles e ideas para gastar menos.
+- **Dinero extra:** cuando te cae dinero (vendes algo, un bono), te dice cómo repartirlo y cuánto antes sales de deudas.
+- **Escribir:** cuéntale a la app tu situación con tus palabras y ella llena todo.
+
+## Inteligencia artificial (opcional)
+
+Con una clave de API de Anthropic (console.anthropic.com), la app usa Claude para entender cualquier forma de escribir y dar consejos personalizados. Se paga por uso con tu propia cuenta. Al usarla, lo que escribes y tus números se envían a Anthropic. Sin clave, la app usa un lector básico que funciona sin internet.
+
+La parte de IA está en `ai-src/` y se empaqueta en `ai.js` con `npm install && npm run build`.
 
 ## Seguridad
 
